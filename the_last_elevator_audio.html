@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>The Last Elevator — Night Shift</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#08090c;color:#e8e5dc;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;display:flex;min-height:100svh;align-items:center;justify-content:center;padding:12px}
+#game{width:min(100%,920px);margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 10px;color:#a8a49a;font-size:12px;letter-spacing:.12em}.brand{font-weight:900;color:#ded9ca}.screen{position:relative;background:#111317;border:1px solid #393b3d;box-shadow:0 18px 70px #0009;overflow:hidden}.scene{display:block;width:100%;height:auto;aspect-ratio:16/10;image-rendering:pixelated;background:#08090b;touch-action:manipulation}.hud{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:center;padding:12px;background:#17191d;border-top:1px solid #36383b}.stat{font-size:11px;color:#99958d;letter-spacing:.12em}.stat b{display:block;color:#eee9dc;font-size:22px;letter-spacing:0;margin-top:3px}.close{touch-action:manipulation;-webkit-tap-highlight-color:transparent;border:2px solid #a34b43;background:#702720;color:#fff1e7;font:900 17px ui-monospace,monospace;letter-spacing:.13em;padding:14px 26px;min-width:150px;min-height:54px;cursor:pointer;box-shadow:inset 0 0 0 2px #ffffff13,0 4px 0 #35110e;text-shadow:0 2px #300}.close:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #ffffff13}.close:disabled{opacity:.4;cursor:not-allowed}.hint{font-size:11px;color:#88847d;text-align:center;padding:9px;background:#101114;border-top:1px solid #292b2e}.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(#08090bdc,#08090bf2);padding:18px;text-align:center}.panel{max-width:560px;width:100%;padding:24px 22px;border:1px solid #575047;background:#111317ed;box-shadow:0 12px 60px #000}.eyebrow{color:#b75a4d;font-size:11px;letter-spacing:.25em}.panel h1{font-size:clamp(27px,6vw,48px);line-height:1.05;margin:12px 0;color:#e6dfce;text-shadow:3px 3px #52211d}.panel p{color:#b7b1a5;font-size:13px;line-height:1.7}.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px}.action{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font:700 13px ui-monospace,monospace;letter-spacing:.1em;padding:13px 18px;border:1px solid #80796d;background:#292a2b;color:#eee;cursor:pointer;min-height:46px}.action.primary{background:#792d27;border-color:#b65d50}.small{font-size:11px;color:#77736c;margin-top:14px}.hidden{display:none!important}.danger{color:#e98a7c!important}.board{font-size:11px;color:#aaa;line-height:1.8;text-align:left;margin:12px auto;max-width:420px}.board b{color:#eee}.sound{background:none;border:1px solid #494a49;color:#c9bda5;padding:7px 10px;font:11px ui-monospace;cursor:pointer;letter-spacing:.08em}.sound:active{background:#292a2b}
+@media(max-width:540px){body{padding:6px;align-items:flex-start}.top{font-size:10px}.hud{grid-template-columns:1fr 1fr;gap:8px;padding:10px}.close{grid-column:1/-1;width:100%;min-height:58px}.stat b{font-size:19px}.panel{padding:17px}.scene{aspect-ratio:1.08/1}}
+</style>
+</head>
+<body>
+<div id="game">
+ <div class="top"><span class="brand">NIGHT SHIFT // LIFT 03</span><button type="button" class="sound" id="sound" aria-pressed="true">SOUND: ON</button></div>
+ <div class="screen">
+  <canvas class="scene" id="scene" width="800" height="500" aria-label="Detailed perspective hallway viewed from inside a metal elevator"></canvas>
+  <div class="overlay" id="overlay">
+   <div class="panel" id="titlePanel">
+    <div class="eyebrow">A ONE-BUTTON HORROR GAME</div>
+    <h1>THE LAST<br>ELEVATOR</h1>
+    <p>Fifty floors below the surface, something is waiting in the halls.<br>Take only the living. Leave the rest outside.</p>
+    <div class="actions"><button type="button" class="action primary" id="play">ENTER ELEVATOR</button><button type="button" class="action" id="how">HOW TO PLAY</button></div>
+    <div class="small">50F → 1F &nbsp; / &nbsp; 15 PEOPLE TO RESCUE &nbsp; / &nbsp; DON'T LET IT IN</div>
+   </div>
+   <div class="panel hidden" id="howPanel">
+    <div class="eyebrow">FIELD MANUAL // READ CAREFULLY</div><h1>WATCH THE HALL.</h1>
+    <div class="board"><b>01 — HUMAN:</b> Let them reach the lift. Wait for the count to rise, then CLOSE.<br><b>02 — MIMIC:</b> Faces and movements may turn wrong. Close before it reaches the doorway.<br><b>03 — THE CHASE:</b> A human may run with something behind them. Let the human board, then CLOSE immediately.<br><b>04 — EMPTY FLOOR:</b> You must still press CLOSE to continue.<br><b>05 — ONE RULE:</b> If a monster gets inside, the ride is over.</div>
+    <p>Desktop: click CLOSE or press SPACE.<br>Phone/tablet: tap the red CLOSE button.</p>
+    <div class="actions"><button type="button" class="action primary" id="back">BACK</button><button type="button" class="action" id="howPlay">START RIDE</button></div>
+   </div>
+   <div class="panel hidden" id="endPanel">
+    <div class="eyebrow" id="endEyebrow">RIDE COMPLETE</div><h1 id="endTitle">YOU ESCAPED.</h1>
+    <p id="endText"></p><div class="actions"><button type="button" class="action primary" id="again">RIDE AGAIN</button></div>
+   </div>
+  </div>
+ </div>
+ <div class="hud">
+  <div class="stat">CURRENT FLOOR<b id="floor">50</b></div>
+  <div class="stat">PEOPLE ON BOARD<b id="count">00 / 15</b></div>
+  <button type="button" class="close" id="close" disabled>CLOSE</button>
+ </div>
+ <div class="hint" id="hint">THE DOORS WILL OPEN AUTOMATICALLY. WATCH THE FAR END OF THE HALL.</div>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');
+ctx.imageSmoothingEnabled=false;
+const $=id=>document.getElementById(id);
+let state='title',floor=50,saved=0,people=[],door=0,elapsed=0,last=0,raf=0,soundOn=true,audio=null,masterGain=null,musicGain=null,musicNodes=[],musicTimer=null,closing=false,seed=1,encounterNo=0,boardedThisStop=false,stopTime=0,monsterEntered=false,boardingFlash=0;
+const W=800,H=500;
+function rng(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+function ensureAudio(){
+ if(!audio){audio=new(window.AudioContext||window.webkitAudioContext)();masterGain=audio.createGain();masterGain.gain.value=soundOn?.78:0;masterGain.connect(audio.destination);musicGain=audio.createGain();musicGain.gain.value=.42;musicGain.connect(masterGain)}
+ if(audio.state==='suspended')audio.resume();
+}
+function beep(freq=180,dur=.08,type='square',vol=.035){if(!soundOn)return;try{ensureAudio();let o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+dur);o.connect(g);g.connect(masterGain);o.start();o.stop(audio.currentTime+dur+.02)}catch(e){}}
+function startMusic(){
+ if(!soundOn)return;try{ensureAudio();if(musicNodes.length)return;
+ const now=audio.currentTime;
+ // A slow, dissonant industrial drone with a faint pulsing undertone.
+ [[43.65,.018,'sine'],[65.41,.012,'triangle'],[87.31,.007,'sine'],[130.81,.004,'triangle']].forEach(([f,v,t])=>{let o=audio.createOscillator(),g=audio.createGain();o.type=t;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(musicGain);o.start(now);musicNodes.push(o,g)});
+ let lfo=audio.createOscillator(),lfoGain=audio.createGain();lfo.frequency.value=.12;lfoGain.gain.value=.006;lfo.connect(lfoGain);lfoGain.connect(musicGain.gain);lfo.start();musicNodes.push(lfo,lfoGain);
+ // Slow, irregular high notes keep the ambience uneasy without becoming distracting.
+ const notes=[174.61,164.81,155.56,196,146.83,164.81,138.59,185];let n=0;
+ musicTimer=setInterval(()=>{if(!soundOn||!audio||audio.state!=='running')return;let f=notes[n++%notes.length],o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.setValueAtTime(f,audio.currentTime);o.frequency.exponentialRampToValueAtTime(f*.985,audio.currentTime+2.8);g.gain.setValueAtTime(.0001,audio.currentTime);g.gain.linearRampToValueAtTime(.009,audio.currentTime+.8);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+3.4);o.connect(g);g.connect(musicGain);o.start();o.stop(audio.currentTime+3.5)},2600);
+ }catch(e){}
+}
+function stopMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=null}musicNodes.forEach(n=>{try{n.stop?.()}catch(e){}try{n.disconnect()}catch(e){}});musicNodes=[]}
+function noiseBurst(duration=.45,volume=.04,filterFreq=700){if(!soundOn)return;try{ensureAudio();let count=Math.floor(audio.sampleRate*duration),buffer=audio.createBuffer(1,count,audio.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<count;i++)data[i]=(Math.random()*2-1)*(1-i/count);let src=audio.createBufferSource(),filter=audio.createBiquadFilter(),g=audio.createGain();src.buffer=buffer;filter.type='lowpass';filter.frequency.value=filterFreq;g.gain.setValueAtTime(volume,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);src.connect(filter);filter.connect(g);g.connect(masterGain);src.start()}catch(e){}}
+function doorSound(opening=true){noiseBurst(.8,.055,opening?520:900);beep(opening?92:72,.75,'sawtooth',.022);beep(opening?138:105,.55,'triangle',.018)}
+function boardingSound(){beep(520,.16,'sine',.04);setTimeout(()=>beep(780,.22,'sine',.035),95);setTimeout(()=>beep(1040,.28,'triangle',.025),190)}
+function threatSound(){beep(62,.5,'sawtooth',.045);setTimeout(()=>beep(49,.65,'sawtooth',.035),220);noiseBurst(.7,.035,260)}
+function descendSound(){noiseBurst(.65,.025,420);beep(74,.55,'sawtooth',.025);setTimeout(()=>beep(55,.5,'sine',.025),260)}
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
+function text(t,x,y,size=14,c='#d4cbbb',align='left'){ctx.fillStyle=c;ctx.font=`${size}px monospace`;ctx.textAlign=align;ctx.fillText(t,x,y)}
+function makeRun(){
+ seed=(Date.now()>>>0)^Math.floor(Math.random()*1e9);floor=50;saved=0;encounterNo=0;people=[];door=0;elapsed=0;closing=false;boardedThisStop=false;monsterEntered=false;
+ // 15 guaranteed human encounters, distributed across the descent. Floor 48 is the tutorial arrival.
+ const floors=[48];let pool=[];for(let f=47;f>=2;f--)pool.push(f);
+ for(let i=pool.length-1;i>0;i--){let j=Math.floor(rng()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+ const humanFloors=[48,...pool.slice(0,14)].sort((a,b)=>b-a);
+ // Add fixed mimic tutorial at 45; other threats are mixed among the remaining stops.
+ window.runPlan={humanFloors,monsterFloors:new Set([45,...pool.slice(14,25)]),chaseFloors:new Set(pool.slice(25,30)),emptyFloors:new Set()};
+ startStop();
+}
+function startStop(){
+ state='playing';door=0;closing=false;boardedThisStop=false;monsterEntered=false;elapsed=0;stopTime=0;boardingFlash=0;people=[];
+ const hf=window.runPlan.humanFloors.includes(floor), mf=window.runPlan.monsterFloors.has(floor), cf=window.runPlan.chaseFloors.has(floor);
+ if(hf){people.push({kind:'human',x:0.97,speed:0.105+rng()*.018,variant:Math.floor(rng()*4),phase:rng()*6,boarded:false})}
+ if(cf){people.push({kind:'monster',x:1.48,speed:.095,variant:2,phase:rng()*6,boarded:false,delay:.8})}
+ else if(mf){people.push({kind:'monster',x:.96,speed:.082+rng()*.025,variant:Math.floor(rng()*4),phase:rng()*6,boarded:false,delay:0})}
+ // occasional second harmless human, but never exceed the 15 actual survivors
+ if(!hf&&!mf&&!cf&&saved<15&&rng()<.095){people.push({kind:'human',x:1.0,speed:.1,variant:Math.floor(rng()*4),phase:rng()*6,boarded:false})}
+ encounterNo++;$('floor').textContent=floor;$('count').textContent=String(saved).padStart(2,'0')+' / 15';$('close').disabled=true;
+ $('hint').textContent='WAIT FOR THE DOORS TO OPEN. WATCH THE PERSON AND THE FAR END OF THE HALL.';
+ doorSound(true); if(floor===50)startMusic();
+}
+function closeDoors(){
+ if(state!=='playing'||closing||door<.92)return;
+ closing=true;$('close').disabled=true;doorSound(false);
+}
+function finish(won,monster=false){
+ state='end';cancelAnimationFrame(raf);
+ $('overlay').classList.remove('hidden');$('titlePanel').classList.add('hidden');$('howPanel').classList.add('hidden');$('endPanel').classList.remove('hidden');
+ $('endEyebrow').textContent=monster?'FATAL ERROR // ENTITY ABOARD':'GROUND FLOOR // ARRIVAL';
+ $('endTitle').textContent=monster?'YOU LET IT IN':saved===15?'EVERYONE SURVIVED':'YOU ESCAPED';
+ $('endTitle').classList.toggle('danger',monster);
+ $('endText').textContent=monster?`The elevator stopped on floor ${floor}. ${saved} of 15 people were aboard when it happened. The doors should have closed sooner.`:`You reached the ground floor with ${saved} of 15 people. ${saved===15?'Every survivor made it out. The building is behind you.':'Some people are still missing. At least you made it out.'}`;
+ $('hint').textContent=monster?'RIDE TERMINATED.':'RIDE COMPLETE.';
+ stopMusic(); if(monster){threatSound();beep(38,.95,'sawtooth',.075)}else{beep(440,.45,'triangle',.05);setTimeout(()=>beep(660,.65,'sine',.035),180)}
+}
+function poly(points,color){ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);ctx.closePath();ctx.fillStyle=color;ctx.fill()}
+function drawHall(){
+ // Deep, architectural corridor with a strong vanishing point.
+ rect(0,0,W,H,'#090b0e');
+ poly([[0,0],[800,0],[565,150],[235,150]],'#333536'); // ceiling
+ poly([[0,0],[235,150],[235,420],[0,500]],'#494847');
+ poly([[800,0],[565,150],[565,420],[800,500]],'#303234');
+ poly([[235,150],[565,150],[565,420],[235,420]],'#181c1e');
+ // distant end wall and elevator-floor signage
+ rect(235,150,330,270,'#25292a');rect(246,164,308,238,'#202426');
+ rect(375,165,50,22,'#171b1c');text('FLOOR '+String(floor).padStart(2,'0'),400,180,9,'#c2b99e','center');
+ // ceiling coffers, fluorescent fixtures and perspective seams
+ for(let i=0;i<4;i++){let y=22+i*30,w=90+i*42,x=400-w/2;rect(x,y,w,3,'#55554e');rect(x+8,y+4,w-16,2,'#aaa58e');}
+ poly([[0,0],[235,150],[565,150],[800,0],[800,12],[565,163],[235,163],[0,12]],'#5b5a54');
+ // repeated corridor doors with inset panels, handles, frames and wall sconces
+ for(let i=0;i<4;i++){let y=178+i*61,w=68-i*12,h=55-i*8,x=15+i*51;rect(x-5,y-5,w+10,h+10,'#1a1d1e');rect(x,y,w,h,'#6a6256');rect(x+5,y+5,w-10,h-10,'#373a39');rect(x+10,y+10,w-20,h-20,'#424342');rect(x+w-13,y+h*.52,3,7,'#c0a36a');rect(x+w-10,y+h*.52,2,7,'#292522');rect(x-2,y-3,3,h+6,'#9b907c');let rx=800-x-w;rect(rx-5,y-5,w+10,h+10,'#171b1c');rect(rx,y,w,h,'#514d46');rect(rx+5,y+5,w-10,h-10,'#292e30');rect(rx+10,y+10,w-20,h-20,'#383b3a');rect(rx+8,y+14,2,h-28,'#777164');rect(rx+10,y+h*.52,3,7,'#ad9669');
+  rect(x+Math.max(0,w*.35),y-17,Math.max(8,w*.3),4,'#c0b58f');rect(rx+Math.max(0,w*.35),y-17,Math.max(8,w*.3),4,'#b5aa88');}
+ // floor is tiled, reflective and converges at the vanishing point
+ poly([[235,420],[565,420],[800,500],[0,500]],'#383a39');
+ for(let i=0;i<8;i++){let y=423+i*11;ctx.strokeStyle=i%2?'#55534d':'#656057';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(235-(i*29),y);ctx.lineTo(565+(i*29),y);ctx.stroke();}
+ for(let i=0;i<=10;i++){let x=i*80;ctx.strokeStyle='#55534e';ctx.beginPath();ctx.moveTo(400,420);ctx.lineTo(x,500);ctx.stroke();}
+ // floor reflections and skirting boards
+ poly([[0,477],[235,407],[565,407],[800,477],[800,484],[565,414],[235,414],[0,484]],'#777064');
+ rect(389,146,22,5,'#6d302b');rect(394,147,12,2,'#e16a50');
+ for(let i=0;i<90;i++){let x=rng()*800,y=150+rng()*350;rect(x,y,1,1,'#ffffff18')}
+}
+function drawPerson(p){
+ const d=Math.max(.08,1.15-p.x),scale=1/d,baseY=420-(1-p.x)*245;
+ let h=Math.min(1.9,scale)*78,w=h*.42,x=400-w/2;
+ if(p.kind==='monster'&&p.x>.64){ // unnatural posture / long limbs
+   ctx.save();ctx.translate(400,baseY);ctx.rotate(Math.sin(elapsed*4+p.phase)*.08);
+   rect(-w*.25,-h*.95,w*.5,h*.43,'#b9b4a4');rect(-w*.31,-h*.56,w*.62,h*.47,'#252323');
+   rect(-w*.5,-h*.18,w*.18,h*.68,'#252323');rect(w*.32,-h*.18,w*.18,h*.68,'#252323');
+   rect(-w*.48,h*.42,w*.22,h*.5,'#171717');rect(w*.26,h*.42,w*.22,h*.5,'#171717');
+   rect(-w*.22,-h*.83,w*.12,h*.05,'#a93b32');rect(w*.1,-h*.83,w*.12,h*.05,'#a93b32');
+   if(p.x>.84){rect(-w*.22,-h*.89,w*.44,h*.14,'#171313');rect(-w*.13,-h*.85,w*.07,h*.035,'#ff4a3c');rect(w*.07,-h*.85,w*.07,h*.035,'#ff4a3c')}
+   ctx.restore();return;
+ }
+ // human silhouette, pixel art
+ let colors=[['#b8a18c','#263d4b','#26282a'],['#d1b7a0','#6b302b','#29272a'],['#b6b1a2','#45494b','#202327'],['#c2a58d','#4c4a39','#242326']][p.variant%4];
+ let head=h*.22,body=h*.42,leg=h*.34;
+ rect(x,baseY-h,w,head,colors[0]);rect(x-w*.05,baseY-h+head*.75,w*1.1,head*.25,'#242020');
+ rect(x-w*.12,baseY-h+head,w*1.24,body,colors[1]);
+ rect(x-w*.19,baseY-h+head+body*.1,w*.2,body*.8,colors[1]);rect(x+w*.99,baseY-h+head+body*.1,w*.2,body*.8,colors[1]);
+ rect(x,baseY-h+head+body,w*.38,leg,colors[2]);rect(x+w*.62,baseY-h+head+body,w*.38,leg,colors[2]);
+ rect(x-w*.02,baseY-3,w*.42,4,'#111');rect(x+w*.6,baseY-3,w*.42,4,'#111');
+ // face pixels
+ if(p.x>.77){rect(x+w*.22,baseY-h+head*.38,Math.max(2,w*.12),Math.max(2,head*.07),'#171313');rect(x+w*.65,baseY-h+head*.38,Math.max(2,w*.12),Math.max(2,head*.07),'#171313')}
+ // subtle disguise tell at close range
+ if(p.kind==='human'&&p.x>.88&&p.variant===3){rect(x+w*.42,baseY-h+head*.55,Math.max(2,w*.12),Math.max(2,head*.05),'#7b2728')}
+}
+function draw(){
+ ctx.clearRect(0,0,W,H);drawHall();
+ // Elevator cabin perspective: brushed steel jambs, side returns and ceiling canopy.
+ poly([[0,0],[80,0],[118,500],[0,500]],'#25292b');poly([[800,0],[720,0],[682,500],[800,500]],'#202426');
+ poly([[0,0],[800,0],[720,36],[80,36]],'#62615b');
+ rect(0,0,24,H,'#77766e');rect(776,0,24,H,'#65645e');rect(25,0,5,H,'#c3bba9');rect(770,0,5,H,'#b8b09f');
+ // inner steel trim and floor sill
+ rect(72,0,9,H,'#45494a');rect(719,0,9,H,'#3c4142');rect(78,0,3,H,'#aaa38f');rect(719,0,3,H,'#918b7c');
+ rect(75,438,650,10,'#77766d');rect(75,438,650,2,'#d1c6a8');rect(75,448,650,7,'#25292a');
+ // control panel mounted inside cabin
+ rect(738,170,39,116,'#171b1d');rect(742,175,31,105,'#444744');rect(747,183,21,22,'#171a1a');text(String(floor).padStart(2,'0'),757,199,12,'#d8d0b8','center');rect(749,217,17,5,'#b34a3d');rect(749,231,17,5,'#d2b76d');rect(749,249,17,17,'#25292a');
+ // doors meet precisely in the center; metallic highlights make their depth visible
+ let panelW=(W/2-18)*(1-door);
+ rect(0,0,panelW,H,'#77766f');rect(0,0,panelW,10,'#a09a8b');rect(0,H-10,panelW,10,'#393a37');rect(Math.max(0,panelW-5),0,5,H,'#c4bca9');
+ rect(W-panelW,0,panelW,H,'#686a67');rect(W-panelW,0,panelW,10,'#969184');rect(W-panelW,H-10,panelW,10,'#303331');rect(W-panelW,0,5,H,'#b7b09f');
+ if(panelW>8){rect(12,70,Math.max(0,panelW-25),3,'#99958a');rect(W-panelW+13,70,Math.max(0,panelW-26),3,'#aaa597');}
+ if(state==='playing'&&door>.15)people.forEach(p=>{if(!p.boarded)drawPerson(p)});
+ // Green threshold confirmation after a survivor has completely crossed inside.
+ if(boardingFlash>0){let a=Math.min(1,boardingFlash*2.5);ctx.save();ctx.globalAlpha=a;rect(78,430,644,5,'#40ff83');rect(78,426,644,2,'#baffcf');rect(78,435,644,2,'#0b9d50');rect(275,390,250,29,'#073d25');text('✓  PASSENGER BOARDED',400,410,14,'#8dffb4','center');ctx.restore();}
+ let grad=ctx.createRadialGradient(400,240,70,400,250,480);grad.addColorStop(0,'#00000000');grad.addColorStop(1,'#00000088');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+ rect(28,22,145,42,'#111416cc');text(`${String(floor).padStart(2,'0')}F`,43,50,22,'#d6d0c1');text('LIFT 03',120,48,10,'#88857b');rect(625,22,145,42,'#111416cc');text('ON BOARD',638,39,9,'#8c8980');text(`${String(saved).padStart(2,'0')} / 15`,638,55,17,'#e3ddcf');
+ if(state==='playing'&&people.some(p=>p.kind==='monster'&&p.x>.72&&!closing)){rect(275,18,250,25,'#401b1bd9');text('MOVEMENT DETECTED',400,35,11,'#e78a7d','center')}
+ if(closing)rect(0,0,W,H,'#00000022');
+}
+function update(dt){
+ if(state!=='playing')return;
+ elapsed+=dt;stopTime+=dt;boardingFlash=Math.max(0,boardingFlash-dt);
+ if(door<1&&!closing){door=Math.min(1,door+dt*1.45);if(door>=1){$('close').disabled=false;$('hint').textContent=people.length?'CHECK THE APPROACH. WAIT FOR A HUMAN TO BOARD.':'EMPTY HALL. PRESS CLOSE TO DESCEND.';}}
+ if(door>=.98&&!closing){
+  people.forEach(p=>{
+   if(p.kind==='monster'&&p.delay>0){p.delay-=dt;return}
+   p.x-=p.speed*dt;
+   if(p.kind==='human'&&!p.boarded&&p.x<=.19){p.boarded=true;boardingFlash=1.25;saved=Math.min(15,saved+1);$('count').textContent=String(saved).padStart(2,'0')+' / 15';$('hint').textContent='PASSENGER BOARDED. CLOSE THE DOORS NOW!';boardingSound()}
+   if(p.kind==='monster'&&p.x<=.17){monsterEntered=true;threatSound();finish(false,true)}
+  });
+ }
+ if(closing){
+  door=Math.max(0,door-dt*2.4);
+  // Closing door safety window: a monster already at the sill can slip in.
+  if(people.some(p=>p.kind==='monster'&&p.x<.28)){finish(false,true);return}
+  if(door<=0){
+   closing=false;descendSound();
+   if(floor<=1){finish(true,false);return}
+   floor--;startStop();
+  }
+ }
+}
+function loop(t){let dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);draw();if(state==='playing')raf=requestAnimationFrame(loop)}
+function begin(){if(soundOn){ensureAudio();masterGain.gain.setTargetAtTime(.78,audio.currentTime,.08);startMusic()}$('overlay').classList.add('hidden');$('titlePanel').classList.add('hidden');$('howPanel').classList.add('hidden');$('endPanel').classList.add('hidden');makeRun();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
+// One delegated handler keeps controls reliable on touchscreens and after panel changes.
+const root=$('game');
+root.addEventListener('click',e=>{
+ const button=e.target.closest('button');
+ if(!button || !root.contains(button)) return;
+ switch(button.id){
+  case 'play': case 'howPlay': case 'again': begin(); break;
+  case 'how': $('titlePanel').classList.add('hidden'); $('howPanel').classList.remove('hidden'); break;
+  case 'back': $('howPanel').classList.add('hidden'); $('titlePanel').classList.remove('hidden'); break;
+  case 'close': closeDoors(); break;
+  case 'sound': soundOn=!soundOn; $('sound').textContent='SOUND: '+(soundOn?'ON':'OFF'); $('sound').setAttribute('aria-pressed',String(soundOn)); if(soundOn){ensureAudio();masterGain.gain.setTargetAtTime(.78,audio.currentTime,.08);startMusic();beep(440,.08,'triangle')}else{if(masterGain&&audio)masterGain.gain.setTargetAtTime(0,audio.currentTime,.05);stopMusic()} break;
+ }
+});
+root.addEventListener('keydown',e=>{if(e.code==='Space'&&state==='playing'&&!e.target.closest('button')){e.preventDefault();closeDoors()}});
+canvas.addEventListener('pointerdown',()=>{if(state==='playing')closeDoors()});
+draw();
+})();
+</script>
+</body></html>
