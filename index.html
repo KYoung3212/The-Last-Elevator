@@ -151,9 +151,18 @@ function draw(){
  // elevator interior frame and hall visible through doorway
  drawHall();
  // door panels slide inward
- let panelW=235*(1-door);
- rect(0,0,panelW,H,'#555451');rect(0,0,panelW,8,'#77736b');rect(0,H-8,panelW,8,'#302f2d');
- rect(W-panelW,0,panelW,H,'#4b4b49');rect(W-panelW,0,panelW,8,'#77736b');rect(W-panelW,H-8,panelW,8,'#302f2d');
+ // Two full-width sliding panels meet at the center when fully closed.
+ // Keep the panels inside the elevator frame so no hallway gap remains.
+ let panelW=(W/2-18)*(1-door);
+ let leftX=18, rightX=W-18-panelW;
+ rect(leftX,0,panelW,H,'#555451');rect(leftX,0,panelW,8,'#77736b');rect(leftX,H-8,panelW,8,'#302f2d');
+ rect(rightX,0,panelW,H,'#4b4b49');rect(rightX,0,panelW,8,'#77736b');rect(rightX,H-8,panelW,8,'#302f2d');
+ // Center seam and narrow metal edge details emphasize the fully shut doors.
+ if(door<0.995){
+   let seamX=W/2;
+   rect(seamX-2,0,4,H,'#292a29');
+   rect(seamX-1,0,1,H,'#77736b');
+ }
  // elevator frame
  rect(0,0,18,H,'#77736a');rect(W-18,0,18,H,'#77736a');rect(18,0,5,H,'#aaa18f');rect(W-23,0,5,H,'#aaa18f');
  // visitors
