@@ -117,8 +117,13 @@ function drawHall(){
  for(let i=0;i<60;i++){let x=rng()*800,y=rng()*500;rect(x,y,1,1,'#ffffff12')}
 }
 function drawPerson(p){
- const d=Math.max(.08,1.15-p.x),scale=1/d,baseY=420-(1-p.x)*245;
- let h=Math.min(1.9,scale)*78,w=h*.42,x=400-w/2;
+ // p.x moves from the far end (about 1.0) toward the elevator (about 0.19).
+ // As the character approaches, move them DOWN the screen and enlarge them,
+ // matching the corridor perspective instead of making them appear to float away.
+ const progress=Math.max(0,Math.min(1,(1.0-p.x)/.81));
+ const scale=.68+progress*1.18;
+ const baseY=185+progress*225;
+ let h=scale*78,w=h*.42,x=400-w/2;
  if(p.kind==='monster'&&p.x>.64){ // unnatural posture / long limbs
    ctx.save();ctx.translate(400,baseY);ctx.rotate(Math.sin(elapsed*4+p.phase)*.08);
    rect(-w*.25,-h*.95,w*.5,h*.43,'#b9b4a4');rect(-w*.31,-h*.56,w*.62,h*.47,'#252323');
