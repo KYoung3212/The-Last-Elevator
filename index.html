@@ -93,7 +93,7 @@ function drawHall(){
 }
 function text(t,x,y,size=16,c='#e0d7c5',align='left'){ctx.fillStyle=c;ctx.font=`${size}px ui-monospace,monospace`;ctx.textAlign=align;ctx.fillText(t,x,y)}
 function drawPerson(p){
- let progress=Math.max(0,Math.min(1,(1-p.x)/.81)),scale=.62+progress*1.42,baseY=305+progress*335,h=scale*112,w=h*.43,x=600-w/2;
+ let progress=Math.max(0,Math.min(1,(1-p.x)/.81)),scale=.62+progress*1.42,baseY=390+progress*250,h=scale*112,w=h*.43,x=600-w/2;
  ctx.save();ctx.translate(600,baseY);let step=Math.sin(elapsed*8+p.phase)*scale*5;
  // Contact shadow anchors the sprite to the carpet as it approaches the camera.
  ctx.fillStyle='#0009';ctx.beginPath();ctx.ellipse(0,2,w*.62,scale*8,0,0,Math.PI*2);ctx.fill();
