@@ -1,4 +1,4 @@
-const CACHE = 'last-elevator-v11-balanced-character-scale';
+const CACHE = 'last-elevator-v12-articulated-walk';
 const CORE = ['./', './index.html'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)));

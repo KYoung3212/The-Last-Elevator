@@ -120,36 +120,65 @@ function drawHall(){
 }
 function text(t,x,y,size=16,c='#e0d7c5',align='left'){ctx.fillStyle=c;ctx.font=`${size}px ui-monospace,monospace`;ctx.textAlign=align;ctx.fillText(t,x,y)}
 function drawPerson(p){
- // Full-body character art follows the corridor floor perspective.
+ // V12: articulated walk cycle. The upper body stays on one stable pivot while
+ // the two legs swing from the hips with alternating knee/foot motion.
  const progress=Math.max(0,Math.min(1,(1-p.x)/.81));
  const sprite=p.kind==='monster'?monsterSprite:humanSprite;
  const aspect=(sprite.naturalWidth||.42)/(sprite.naturalHeight||1);
- // Larger full-body scale: characters occupy more of the hallway while
- // remaining anchored to the carpet and growing naturally with perspective.
- const h=300+progress*190;
- const w=h*aspect;
- const baseY=505+progress*165;
- const step=Math.sin(elapsed*7.5+p.phase)*Math.max(1.5,progress*4.5);
+ const h=300+progress*190, w=h*aspect, baseY=505+progress*165;
+ const phase=elapsed*5.1+p.phase;
+ const stride=Math.sin(phase);
+ const lift=Math.max(0,Math.cos(phase));
+ const swing=Math.max(2,progress*15);
+ const bob=Math.abs(Math.sin(phase*2))*(1.2+progress*2.2);
+ const sw=sprite.naturalWidth||1, sh=sprite.naturalHeight||1;
+ const monster=p.kind==='monster';
+ // Approximate source-space leg panels for the two full-body character plates.
+ const legL=monster?{x:72,w:118}:{x:142,w:132};
+ const legR=monster?{x:164,w:126}:{x:246,w:142};
+ const hipY=h*.565, sourceHip=sh*.56;
  ctx.save();
  ctx.translate(600,baseY);
- // Ground contact shadow keeps the shoes visually planted on the carpet.
+ // Grounding shadow follows the planted foot and subtly widens with perspective.
  ctx.fillStyle='rgba(0,0,0,.62)';
- ctx.beginPath();ctx.ellipse(0,2,w*.46,Math.max(4,h*.028),0,0,Math.PI*2);ctx.fill();
- // Soft reflected silhouette anchors the larger figure to the polished floor.
- ctx.save();ctx.globalAlpha=.10;ctx.translate(0,8);ctx.scale(1,-.16);ctx.filter='blur(5px)';if(sprite.complete&&sprite.naturalWidth)ctx.drawImage(sprite,-w/2,-h,w,h);ctx.restore();
- ctx.translate(0,step);
- if(p.kind==='monster')ctx.rotate(Math.sin(elapsed*3.2+p.phase)*.018);
+ ctx.beginPath();ctx.ellipse(0,2,w*.48,Math.max(4,h*.028),0,0,Math.PI*2);ctx.fill();
+ // Soft floor reflection.
+ ctx.save();ctx.globalAlpha=.09;ctx.translate(0,8);ctx.scale(1,-.16);ctx.filter='blur(5px)';
+ if(sprite.complete&&sprite.naturalWidth)ctx.drawImage(sprite,-w/2,-h,w,h);
+ ctx.restore();
  if(sprite.complete&&sprite.naturalWidth){
-  ctx.save();ctx.filter='brightness(1.08) contrast(1.06) saturate(1.08)';ctx.drawImage(sprite,-w/2,-h,w,h);ctx.restore();
+   // Torso/head: crop above the hips so the original static legs are not visible.
+   ctx.save();
+   ctx.translate(0,-bob);
+   ctx.rotate(Math.sin(phase)*.008);
+   ctx.drawImage(sprite,0,0,sw,sourceHip,-w/2,-h,w,h*(sourceHip/sh));
+   ctx.restore();
+   // Each leg pivots independently at the hip. Opposite phases create a clear stride.
+   const legs=[
+     {r:legL,dir:1,angle:stride*.27,foot:lift},
+     {r:legR,dir:-1,angle:-stride*.27,foot:Math.max(0,Math.cos(phase+Math.PI))}
+   ];
+   for(const leg of legs){
+     const dx=(leg.r.x/sw-.5)*w;
+     const dw=leg.r.w/sw*w;
+     const dh=(sh-sourceHip)/sh*h;
+     const dy=hipY;
+     ctx.save();
+     ctx.translate(dx,dy-bob);
+     ctx.rotate(leg.angle);
+     const forward=leg.dir*stride*swing*.34;
+     const rise=leg.foot*(1.5+progress*5.5);
+     ctx.drawImage(sprite,leg.r.x,sourceHip,leg.r.w,sh-sourceHip,
+       -dw*.5+forward,-rise,dw,dh+rise);
+     ctx.restore();
+   }
+ }else{
+   ctx.fillStyle=monster?'#171719':'#343b40';ctx.fillRect(-w*.22,-h*.8,w*.44,h*.8);
+   ctx.beginPath();ctx.arc(0,-h*.88,w*.17,0,Math.PI*2);ctx.fill();
  }
- else{
-  ctx.fillStyle=p.kind==='monster'?'#171719':'#343b40';
-  ctx.fillRect(-w*.22,-h*.8,w*.44,h*.8);
-  ctx.beginPath();ctx.arc(0,-h*.88,w*.17,0,Math.PI*2);ctx.fill();
- }
+ // Tiny shoulder counter-sway and natural head bob prevent a rigid mannequin effect.
  ctx.restore();
 }
-
 function draw(){
  ctx.clearRect(0,0,W,H);drawHall();
  // The corridor artwork already contains the lift's worn steel jambs, cabin walls and control panel.
