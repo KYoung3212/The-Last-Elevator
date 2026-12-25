@@ -1,4 +1,4 @@
-const CACHE = 'last-elevator-v13-natural-walk';
+const CACHE = 'last-elevator-v14-continuous-legs';
 const CORE = ['./', './index.html'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)));

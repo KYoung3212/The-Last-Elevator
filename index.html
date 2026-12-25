@@ -120,55 +120,49 @@ function drawHall(){
 }
 function text(t,x,y,size=16,c='#e0d7c5',align='left'){ctx.fillStyle=c;ctx.font=`${size}px ui-monospace,monospace`;ctx.textAlign=align;ctx.fillText(t,x,y)}
 function drawPerson(p){
- // V13: keep the original full-body artwork and animate the legs from the true hip line.
- // This avoids the detached/cropped feet from the previous build while retaining a readable walk.
+ // V14: keep both legs together as one continuous lower-body silhouette.
+ // The earlier split-leg slices could clip one shoe or make the legs drift apart.
  const progress=Math.max(0,Math.min(1,(1-p.x)/.81));
  const sprite=p.kind==='monster'?monsterSprite:humanSprite;
  const aspect=(sprite.naturalWidth||.42)/(sprite.naturalHeight||1);
  const h=300+progress*190, w=h*aspect, baseY=505+progress*165;
- const phase=elapsed*5.1+p.phase;
- const stride=Math.sin(phase);
- const lift=Math.max(0,Math.cos(phase));
- const swing=Math.max(2,progress*13);
- const bob=Math.abs(Math.sin(phase*2))*(.8+progress*1.6);
+ const phase=elapsed*5.4+p.phase;
+ const sway=Math.sin(phase)*(.8+progress*2.1);
+ const bob=Math.abs(Math.sin(phase*2))*(.65+progress*1.25);
  const sw=sprite.naturalWidth||1, sh=sprite.naturalHeight||1;
  const monster=p.kind==='monster';
- // Hip line follows the actual source artwork; leg panels include the complete shoes.
- const sourceHip=monster?478:475;
- const legL=monster?{x:45,w:153}:{x:88,w:160};
- const legR=monster?{x:174,w:145}:{x:220,w:155};
- const hipScreenY=-h+(sourceHip/sh)*h;
+ const hip=monster?510:505;
+ // Crop through the center of the figure, excluding the dangling hands at the sides.
+ const legX=monster?42:105;
+ const legW=monster?268:270;
+ const legH=sh-hip;
  ctx.save();
  ctx.translate(600,baseY);
- // Ground contact shadow remains beneath the actual feet.
- ctx.fillStyle='rgba(0,0,0,.62)';
- ctx.beginPath();ctx.ellipse(0,2,w*.48,Math.max(4,h*.028),0,0,Math.PI*2);ctx.fill();
- // Soft reflection is intentionally faint so it cannot obscure the shoes.
- ctx.save();ctx.globalAlpha=.055;ctx.translate(0,8);ctx.scale(1,-.12);ctx.filter='blur(5px)';
+ // Two soft contact shadows sit directly beneath the feet.
+ ctx.fillStyle='rgba(0,0,0,.58)';
+ ctx.beginPath();ctx.ellipse(-w*.105,1,w*.17,Math.max(3,h*.018),0,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();ctx.ellipse(w*.105,1,w*.17,Math.max(3,h*.018),0,0,Math.PI*2);ctx.fill();
+ // Very faint floor reflection; kept below the feet so it cannot hide them.
+ ctx.save();ctx.globalAlpha=.035;ctx.translate(0,5);ctx.scale(1,-.10);ctx.filter='blur(5px)';
  if(sprite.complete&&sprite.naturalWidth)ctx.drawImage(sprite,-w/2,-h,w,h);
  ctx.restore();
  if(sprite.complete&&sprite.naturalWidth){
-   // Upper body and head stay together, with only a restrained gait sway.
-   ctx.save();ctx.translate(0,-bob);ctx.rotate(stride*.006);
-   ctx.drawImage(sprite,0,0,sw,sourceHip,-w/2,-h,w,h*(sourceHip/sh));
+   // Head and torso sway gently as a single connected upper body.
+   ctx.save();ctx.translate(sway*.18,-bob);ctx.rotate(Math.sin(phase)*.0035);
+   ctx.drawImage(sprite,0,0,sw,hip,-w/2,-h,w,h*(hip/sh));
    ctx.restore();
-   // Both complete legs pivot from the real hip position. Their alternating phase
-   // gives a clear planted-foot / swing-foot rhythm without removing either shoe.
-   const legs=[
-     {r:legL,angle:stride*.105,shift:stride*swing*.22,raise:lift*(1.2+progress*3.2)},
-     {r:legR,angle:-stride*.105,shift:-stride*swing*.22,raise:Math.max(0,Math.cos(phase+Math.PI))*(1.2+progress*3.2)}
-   ];
-   for(const leg of legs){
-     const dx=((leg.r.x+leg.r.w*.5)/sw-.5)*w;
-     const dw=leg.r.w/sw*w;
-     const dh=(sh-sourceHip)/sh*h;
-     ctx.save();
-     ctx.translate(dx,hipScreenY-bob);
-     ctx.rotate(leg.angle);
-     ctx.drawImage(sprite,leg.r.x,sourceHip,leg.r.w,sh-sourceHip,
-       -dw*.5+leg.shift,-leg.raise,dw,dh+leg.raise);
-     ctx.restore();
-   }
+   // Both legs and both shoes are rendered together, preserving their natural overlap.
+   // A small hip-led sway and soft vertical rhythm create a continuous walking motion.
+   const lowerScale=w/sw;
+   const lowerW=legW*lowerScale;
+   const lowerH=legH*lowerScale;
+   const lowerX=((legX+legW*.5)-sw*.5)*lowerScale;
+   ctx.save();
+   ctx.translate(sway,-bob*.35);
+   ctx.rotate(Math.sin(phase)*(.006+progress*.004));
+   ctx.drawImage(sprite,legX,hip,legW,legH,
+     lowerX-lowerW*.5,-h+hip/sh*h,lowerW,lowerH);
+   ctx.restore();
  }else{
    ctx.fillStyle=monster?'#171719':'#343b40';ctx.fillRect(-w*.22,-h*.8,w*.44,h*.8);
    ctx.beginPath();ctx.arc(0,-h*.88,w*.17,0,Math.PI*2);ctx.fill();
